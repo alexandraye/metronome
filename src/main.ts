@@ -20,13 +20,13 @@ app.innerHTML = `
         <div class="tempo-value">
           <label for="tempo-number">Beats per minute</label>
           <div class="number-wrap">
-            <input id="tempo-number" type="number" min="30" max="240" value="96" inputmode="numeric" />
+            <input id="tempo-number" type="number" min="30" max="240" value="60" inputmode="numeric" />
             <span>BPM</span>
           </div>
         </div>
         <button class="step-button" id="increase-tempo" type="button" aria-label="Increase tempo">+</button>
       </div>
-      <input id="tempo-slider" type="range" min="30" max="240" value="96" aria-label="Tempo in beats per minute" />
+      <input id="tempo-slider" type="range" min="30" max="240" value="60" aria-label="Tempo in beats per minute" />
       <div class="range-labels" aria-hidden="true"><span>30</span><span>240</span></div>
     </section>
 
@@ -34,6 +34,7 @@ app.innerHTML = `
       <fieldset>
         <legend>Time signature</legend>
         <div class="choices signature-choices">
+          <label><input type="radio" name="signature" value="2" /><span>2/4</span></label>
           <label><input type="radio" name="signature" value="3" /><span>3/4</span></label>
           <label><input type="radio" name="signature" value="4" checked /><span>4/4</span></label>
         </div>
@@ -42,9 +43,8 @@ app.innerHTML = `
       <fieldset>
         <legend>Subdivision</legend>
         <div class="choices subdivision-choices">
-          <label><input type="radio" name="subdivision" value="1" checked /><span>Full</span></label>
-          <label><input type="radio" name="subdivision" value="2" /><span>Half</span></label>
-          <label><input type="radio" name="subdivision" value="3" /><span>Third</span></label>
+          <label><input type="radio" name="subdivision" value="1" /><span>Full</span></label>
+          <label><input type="radio" name="subdivision" value="2" checked /><span>Half</span></label>
           <label><input type="radio" name="subdivision" value="4" /><span>Quarter</span></label>
         </div>
       </fieldset>
@@ -96,18 +96,17 @@ tempoNumber.addEventListener('change', () => {
 decreaseTempo.addEventListener('click', () => setTempo(Number(tempoSlider.value) - 1))
 increaseTempo.addEventListener('click', () => setTempo(Number(tempoSlider.value) + 1))
 
-const subdivisionPatterns = [
-  ['tall'],
-  ['tall', 'medium'],
-  ['tall', 'short', 'short'],
-  ['tall', 'short', 'medium', 'short'],
-]
+const subdivisionPatterns: Record<number, string[]> = {
+  1: ['tall'],
+  2: ['tall', 'medium'],
+  4: ['tall', 'short', 'medium', 'short'],
+}
 let visualBlocks: HTMLSpanElement[][] = []
 
 function renderMeasure() {
   const beatsPerMeasure = Number(document.querySelector<HTMLInputElement>('input[name="signature"]:checked')?.value ?? 4)
-  const subdivision = Number(document.querySelector<HTMLInputElement>('input[name="subdivision"]:checked')?.value ?? 1)
-  const pattern = subdivisionPatterns[subdivision - 1] ?? subdivisionPatterns[0]
+  const subdivision = Number(document.querySelector<HTMLInputElement>('input[name="subdivision"]:checked')?.value ?? 2)
+  const pattern = subdivisionPatterns[subdivision] ?? subdivisionPatterns[2]
 
   measureDisplay.replaceChildren()
   visualBlocks = []
@@ -195,7 +194,7 @@ playbackButton.addEventListener('click', async () => {
   try {
     const bpm = Number(slider.value)
     const beats = Number(document.querySelector<HTMLInputElement>('input[name="signature"]:checked')?.value ?? 4)
-    const subdivision = Number(document.querySelector<HTMLInputElement>('input[name="subdivision"]:checked')?.value ?? 1)
+    const subdivision = Number(document.querySelector<HTMLInputElement>('input[name="subdivision"]:checked')?.value ?? 2)
     await audio.start(bpm, beats, subdivision)
     isPlaying = true
     playbackButton.textContent = 'Stop'

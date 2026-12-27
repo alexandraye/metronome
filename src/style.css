@@ -63,8 +63,8 @@ h2, legend { margin: 0 0 16px; font-size: 1rem; font-weight: 700; }
 fieldset { min-width: 0; padding: 0; margin: 0; border: 0; }
 fieldset + fieldset { margin-top: 20px; }
 .choices { display: grid; gap: 8px; }
-.signature-choices { grid-template-columns: repeat(2, 1fr); }
-.subdivision-choices { grid-template-columns: repeat(4, 1fr); }
+.signature-choices { grid-template-columns: repeat(3, 1fr); }
+.subdivision-choices { grid-template-columns: repeat(3, 1fr); }
 .choices label { position: relative; min-width: 0; cursor: pointer; }
 .choices input { position: absolute; opacity: 0; }
 .choices span {
@@ -111,8 +111,6 @@ fieldset + fieldset { margin-top: 20px; }
 @media (max-width: 390px) {
   .metronome { gap: 14px; padding: 16px 12px 22px; }
   .card { padding: 16px; }
-  .subdivision-choices { gap: 5px; }
-  .subdivision-choices span { font-size: .8rem; }
   .measure { gap: 6px; }
 }
 
