@@ -102,6 +102,7 @@ const subdivisionPatterns = [
   ['tall', 'short', 'short'],
   ['tall', 'short', 'medium', 'short'],
 ]
+let visualBlocks: HTMLSpanElement[][] = []
 
 function renderMeasure() {
   const beatsPerMeasure = Number(document.querySelector<HTMLInputElement>('input[name="signature"]:checked')?.value ?? 4)
@@ -109,6 +110,7 @@ function renderMeasure() {
   const pattern = subdivisionPatterns[subdivision - 1] ?? subdivisionPatterns[0]
 
   measureDisplay.replaceChildren()
+  visualBlocks = []
   measureDisplay.style.setProperty('--beat-count', String(beatsPerMeasure))
   measureDisplay.setAttribute('aria-label', `${beatsPerMeasure} beats, ${subdivision} event${subdivision === 1 ? '' : 's'} per beat`)
 
@@ -123,15 +125,18 @@ function renderMeasure() {
     const events = document.createElement('div')
     events.className = 'events'
     events.setAttribute('aria-hidden', 'true')
+    const beatBlocks: HTMLSpanElement[] = []
 
     for (const height of pattern) {
       const event = document.createElement('span')
       event.className = `event event--${height}`
       events.append(event)
+      beatBlocks.push(event)
     }
 
     beatElement.append(beatNumber, events)
     measureDisplay.append(beatElement)
+    visualBlocks.push(beatBlocks)
   }
 }
 
@@ -152,10 +157,33 @@ function lockSettings(locked: boolean) {
 }
 
 let isPlaying = false
+let animationFrame: number | undefined
+let litBlock: HTMLSpanElement | null = null
+
+function updateHighlight() {
+  const active = audio.getActiveBlock()
+  const nextBlock = active ? visualBlocks[active.beatIndex]?.[active.eventIndex] ?? null : null
+
+  if (nextBlock !== litBlock) {
+    litBlock?.classList.remove('event--lit')
+    nextBlock?.classList.add('event--lit')
+    litBlock = nextBlock
+  }
+
+  animationFrame = window.requestAnimationFrame(updateHighlight)
+}
+
+function clearHighlight() {
+  if (animationFrame !== undefined) window.cancelAnimationFrame(animationFrame)
+  animationFrame = undefined
+  litBlock?.classList.remove('event--lit')
+  litBlock = null
+}
 
 playbackButton.addEventListener('click', async () => {
   if (isPlaying) {
     audio.stop()
+    clearHighlight()
     isPlaying = false
     playbackButton.textContent = 'Start'
     lockSettings(false)
@@ -171,6 +199,7 @@ playbackButton.addEventListener('click', async () => {
     await audio.start(bpm, beats, subdivision)
     isPlaying = true
     playbackButton.textContent = 'Stop'
+    updateHighlight()
   } catch (error) {
     console.error('Could not start audio', error)
     lockSettings(false)

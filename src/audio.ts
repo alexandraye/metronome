@@ -1,5 +1,7 @@
 // The browser's audio clock keeps the clicks evenly spaced. The timer only
 // checks which clicks need to be placed on that clock soon.
+type ScheduledBlock = { time: number; beatIndex: number; eventIndex: number }
+
 export function createMetronomeAudio() {
   let context: AudioContext | null = null
   let output: GainNode | null = null
@@ -10,6 +12,7 @@ export function createMetronomeAudio() {
   let secondsPerBeat = 0
   let beatsPerMeasure = 4
   let subdivision = 1
+  const scheduledBlocks: ScheduledBlock[] = []
 
   function scheduleClick(time: number, kind: 'accent' | 'beat' | 'subdivision' | 'midpoint') {
     if (!context || !output) return
@@ -38,6 +41,7 @@ export function createMetronomeAudio() {
 
     // If a background tab delayed the timer, begin a fresh measure now.
     if (eventTime < context.currentTime) {
+      scheduledBlocks.length = 0
       beatStartTime = context.currentTime + 0.02
       beatIndex = 0
       eventIndex = 0
@@ -50,6 +54,7 @@ export function createMetronomeAudio() {
         : (subdivision === 4 && eventIndex === 2 ? 'midpoint' : 'subdivision')
 
       scheduleClick(eventTime, kind)
+      scheduledBlocks.push({ time: eventTime, beatIndex, eventIndex })
       eventIndex++
 
       if (eventIndex === subdivision) {
@@ -61,7 +66,27 @@ export function createMetronomeAudio() {
       eventTime = beatStartTime + eventIndex * secondsPerBeat / subdivision
     }
 
+    // Keep only the most recent click and clicks still waiting to play.
+    while (scheduledBlocks.length > 1 && scheduledBlocks[1].time <= context.currentTime) {
+      scheduledBlocks.shift()
+    }
+
     timer = window.setTimeout(scheduleEvents, 25)
+  }
+
+  function getActiveBlock() {
+    if (!context || !output) return null
+
+    const now = context.currentTime
+    while (scheduledBlocks.length > 1 && scheduledBlocks[1].time <= now) {
+      scheduledBlocks.shift()
+    }
+
+    const block = scheduledBlocks[0]
+    const flashDuration = Math.min(0.12, secondsPerBeat / subdivision * 0.65)
+    if (!block || block.time > now || now - block.time >= flashDuration) return null
+
+    return { beatIndex: block.beatIndex, eventIndex: block.eventIndex }
   }
 
   async function start(bpm: number, selectedBeats: number, selectedSubdivision: number) {
@@ -77,6 +102,7 @@ export function createMetronomeAudio() {
     output.connect(context.destination)
     beatIndex = 0
     eventIndex = 0
+    scheduledBlocks.length = 0
     beatStartTime = context.currentTime + 0.03
     scheduleEvents()
   }
@@ -86,7 +112,8 @@ export function createMetronomeAudio() {
     timer = undefined
     output?.disconnect()
     output = null
+    scheduledBlocks.length = 0
   }
 
-  return { start, stop }
+  return { start, stop, getActiveBlock }
 }
