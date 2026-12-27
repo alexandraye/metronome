@@ -140,10 +140,16 @@ document.querySelectorAll<HTMLInputElement>('input[name="signature"], input[name
 
 renderMeasure()
 
-const audio = createMetronomeAudio(
-  () => Number(slider.value),
-  () => Number(document.querySelector<HTMLInputElement>('input[name="signature"]:checked')?.value ?? 4),
+const audio = createMetronomeAudio()
+const settingControls = app.querySelectorAll<HTMLInputElement | HTMLButtonElement>(
+  '.tempo-card input, .tempo-card button, .settings-card input',
 )
+const settingCards = app.querySelectorAll('.tempo-card, .settings-card')
+
+function lockSettings(locked: boolean) {
+  settingControls.forEach((control) => { control.disabled = locked })
+  settingCards.forEach((card) => card.classList.toggle('settings-locked', locked))
+}
 
 let isPlaying = false
 
@@ -152,16 +158,22 @@ playbackButton.addEventListener('click', async () => {
     audio.stop()
     isPlaying = false
     playbackButton.textContent = 'Start'
+    lockSettings(false)
     return
   }
 
+  lockSettings(true)
   playbackButton.disabled = true
   try {
-    await audio.start()
+    const bpm = Number(slider.value)
+    const beats = Number(document.querySelector<HTMLInputElement>('input[name="signature"]:checked')?.value ?? 4)
+    const subdivision = Number(document.querySelector<HTMLInputElement>('input[name="subdivision"]:checked')?.value ?? 1)
+    await audio.start(bpm, beats, subdivision)
     isPlaying = true
     playbackButton.textContent = 'Stop'
   } catch (error) {
     console.error('Could not start audio', error)
+    lockSettings(false)
   } finally {
     playbackButton.disabled = false
   }
