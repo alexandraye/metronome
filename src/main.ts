@@ -1,5 +1,6 @@
 import './style.css'
 import { createMetronomeAudio } from './audio'
+import { startVisitorTracking } from './analytics'
 
 const app = document.querySelector<HTMLDivElement>('#app')
 
@@ -206,3 +207,5 @@ playbackButton.addEventListener('click', async () => {
     playbackButton.disabled = false
   }
 })
+
+startVisitorTracking()
